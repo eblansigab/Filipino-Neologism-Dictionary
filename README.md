@@ -51,3 +51,28 @@ The spreadsheet schema and data-validation rules are being designed.
 - SQLite
 - Streamlit
 - Git and GitHub
+
+
+----------------------------
+//update as of 12/17/2026
+## Validate the dataset
+
+Place the Google Sheets CSV export at `data/raw/filipino_neologisms.csv`.
+
+From the project root, with the virtual environment active, run:
+
+```powershell
+python src/validate_data.py
+```
+
+Expected result for the current sample:
+
+```text
+Total records: 10
+Valid records: 10
+Rejected records: 0
+```
+
+The script leaves the raw CSV unchanged. It writes the clean dataset to
+`data/processed/filipino_neologisms_clean.csv` and the rejected rows to
+`data/rejected/filipino_neologisms_rejected.csv`.
