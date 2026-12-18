@@ -41,7 +41,10 @@ Google Sheets → CSV → Python validation → Clean CSV → SQLite → Search 
 
 ## Current Status
 
-The spreadsheet schema and data-validation rules are being designed.
+
+The initial 10-entry dataset and Python validator are working. All 10
+entries passed automated validation. SQLite and the search interface
+are planned for later stages.
 
 ## Technology
 
@@ -55,17 +58,21 @@ The spreadsheet schema and data-validation rules are being designed.
 
 ----------------------------
 //update as of 12/17/2026
+
 ## Validate the dataset
+
 
 Place the Google Sheets CSV export at `data/raw/filipino_neologisms.csv`.
 
-From the project root, with the virtual environment active, run:
+From the project root (the folder containing `README.md`), activate your
+virtual environment and run:
 
 ```powershell
+python -m pip install -r requirements.txt
 python src/validate_data.py
 ```
 
-Expected result for the current sample:
+Expected output for the current 10-entry sample:
 
 ```text
 Total records: 10
@@ -73,6 +80,7 @@ Valid records: 10
 Rejected records: 0
 ```
 
-The script leaves the raw CSV unchanged. It writes the clean dataset to
-`data/processed/filipino_neologisms_clean.csv` and the rejected rows to
-`data/rejected/filipino_neologisms_rejected.csv`.
+The script leaves the raw CSV unchanged and writes two output files:
+
+- `data/processed/filipino_neologisms_clean.csv`
+- `data/rejected/filipino_neologisms_rejected.csv`
