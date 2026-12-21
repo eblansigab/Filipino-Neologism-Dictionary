@@ -36,9 +36,9 @@ def search_word(word):
 
     with closing(sqlite3.connect(db_path)) as db:
         matches = db.execute("""
-            SELECT headword, english_gloss, part_of_speech
+            SELECT headword, english_gloss, part_of_speech, source_url
             FROM entries
-            WHERE headword = ? COLLATE NOCASE
+            WHERE english_gloss = ? COLLATE NOCASE
             ORDER BY entry_id
         """, (word,)).fetchall()
 
@@ -46,11 +46,11 @@ def search_word(word):
             return matches, []
 
         candidates = db.execute(
-            "SELECT DISTINCT headword FROM entries ORDER BY headword"
+            "SELECT DISTINCT english_gloss FROM entries ORDER BY english_gloss"
         )
         suggestions = [
-            headword for (headword,) in candidates
-            if edit_distance(word, headword) == 1
+            gloss for (gloss,) in candidates
+            if edit_distance(word, gloss) == 1
         ]
         return [], suggestions[:3]
 
@@ -66,6 +66,22 @@ def count_by_part_of_speech():
             ORDER BY entry_count DESC, part_of_speech
         """).fetchall()
     
+def autocomplete_english(prefix):
+    prefix = prefix.strip()
+    if len(prefix) < 2:
+        return []
+
+    with closing(sqlite3.connect(db_path)) as db:
+        rows = db.execute("""
+            SELECT DISTINCT english_gloss COLLATE NOCASE AS term
+            FROM entries
+            WHERE substr(english_gloss, 1, length(?)) = ? COLLATE NOCASE
+            ORDER BY term
+            LIMIT 5
+        """, (prefix, prefix)).fetchall()
+
+    return [term for (term,) in rows]
+
 def main():
     word = input("Enter a Filipino headword: ").strip()
     if not word:
@@ -84,6 +100,12 @@ def main():
         print("Did you mean: " + ", ".join(suggestions) + "?")
     else:
         print(f"No entry found for '{word}'.")
+
+    if matches:
+        for headword, gloss, part_of_speech, source_url in matches:
+            print(f"{headword} — {gloss} ({part_of_speech})")
+            if source_url:
+                print(f"Source: {source_url}")
 
 
 if __name__ == "__main__":

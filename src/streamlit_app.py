@@ -1,34 +1,47 @@
 import pandas as pd
 import streamlit as st
 
-from search_dictionary import search_word
-from search_dictionary import count_by_part_of_speech, search_word
+from search_dictionary import autocomplete_english, count_by_part_of_speech, search_word
 
 st.title("Filipino Neologism Dictionary")
 st.caption("Look up Filipino scientific and academic terms.")
 
-with st.form("dictionary_search"):
-    word = st.text_input("Enter a Filipino headword")
-    submitted = st.form_submit_button("Search")
+def choose_term(term):
+    st.session_state["english_query"] = term
 
-if submitted:
-    word = word.strip()
 
-    if not word:
-        st.warning("Please enter a word.")
+word = st.text_input(
+    "Enter an English scientific or academic term",
+    key="english_query",
+    type="search",
+    live=True,
+).strip()
+
+if len(word) >= 2:
+    try:
+        matches, typo_suggestions = search_word(word)
+        completions = [] if matches else autocomplete_english(word)
+    except FileNotFoundError as error:
+        st.error(str(error))
     else:
-        try:
-            matches, suggestions = search_word(word)
-        except FileNotFoundError as error:
-            st.error(str(error))
+        if matches:
+            for index, row in enumerate(matches):
+                headword, gloss, part_of_speech = row[:3]
+                st.text(f"{gloss} → {headword} ({part_of_speech})")
+
+                if len(row) > 3 and row[3]:
+                    st.link_button("View source", row[3], key=f"source_{index}")
+        elif completions or typo_suggestions:
+            st.caption("Possible searches" if completions else "Did you mean?")
+            for term in completions or typo_suggestions:
+                st.button(
+                    term,
+                    key=f"suggestion_{term}",
+                    on_click=choose_term,
+                    args=(term,),
+                )
         else:
-            if matches:
-                for headword, gloss, part_of_speech in matches:
-                    st.text(f"{headword} — {gloss} ({part_of_speech})")
-            elif suggestions:
-                st.info("Did you mean: " + ", ".join(suggestions) + "?")
-            else:
-                st.info(f"No entry found for '{word}'.")
+            st.info(f"No entry found for '{word}'.")
 
     st.subheader("Entries by part of speech")
 
