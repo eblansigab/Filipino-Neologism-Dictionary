@@ -20,26 +20,31 @@ with sqlite3.connect(db_path) as db:
         )
     """)
     columns = {row[1] for row in db.execute("PRAGMA table_info(entries)")}
-    if "source_url" not in columns:
-        db.execute("ALTER TABLE entries ADD COLUMN source_url TEXT")
+    for column in ("source_url", "domain", "etymology"):
+        if column not in columns:
+            db.execute(f"ALTER TABLE entries ADD COLUMN {column} TEXT")
 
-        db.executemany("""
+    db.executemany("""
         INSERT INTO entries (
-            entry_id, headword, english_gloss, part_of_speech, source_url
+            entry_id, headword, english_gloss, part_of_speech,
+            source_url, domain, etymology
         )
         VALUES (
-            :entry_id, :headword, :english_gloss, :part_of_speech, :source_url
+            :entry_id, :headword, :english_gloss, :part_of_speech,
+            :source_url, :domain, :etymology
         )
         ON CONFLICT(entry_id) DO UPDATE SET
             headword = excluded.headword,
             english_gloss = excluded.english_gloss,
             part_of_speech = excluded.part_of_speech,
-            source_url = excluded.source_url
+            source_url = excluded.source_url,
+            domain = excluded.domain,
+            etymology = excluded.etymology
     """, rows)
 
     count = db.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
     word = db.execute("""
-        SELECT headword, english_gloss, part_of_speech, source_url
+        SELECT headword, english_gloss, part_of_speech, source_url, domain, etymology
         FROM entries WHERE entry_id = ?
     """, ("FIL-0001",)).fetchone()
 

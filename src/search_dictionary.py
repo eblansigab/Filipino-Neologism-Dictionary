@@ -36,7 +36,7 @@ def search_word(word):
 
     with closing(sqlite3.connect(db_path)) as db:
         matches = db.execute("""
-            SELECT headword, english_gloss, part_of_speech, source_url
+            SELECT headword, english_gloss, part_of_speech, source_url, domain, etymology
             FROM entries
             WHERE english_gloss = ? COLLATE NOCASE
             ORDER BY entry_id
@@ -83,7 +83,7 @@ def autocomplete_english(prefix):
     return [term for (term,) in rows]
 
 def main():
-    word = input("Enter a Filipino headword: ").strip()
+    word = input("Enter an English academic/scientific word or term: ").strip()
     if not word:
         raise SystemExit("Please enter a word.")
 
@@ -93,20 +93,19 @@ def main():
         raise SystemExit(str(error)) from None
 
     if matches:
-        for headword, gloss, part_of_speech in matches:
-            print(f"{headword} — {gloss} ({part_of_speech})")
+        for headword, gloss, part_of_speech, source_url, domain, etymology in matches:
+            print(f"{gloss} — {headword} ({part_of_speech})")
+            if domain:
+                print(f"Domain: {domain}")
+            if etymology:
+                print(f"Etymology: {etymology}")
+            if source_url:
+                print(f"Source: {source_url}")
     elif suggestions:
         print(f"No exact entry found for '{word}'.")
         print("Did you mean: " + ", ".join(suggestions) + "?")
     else:
         print(f"No entry found for '{word}'.")
-
-    if matches:
-        for headword, gloss, part_of_speech, source_url in matches:
-            print(f"{headword} — {gloss} ({part_of_speech})")
-            if source_url:
-                print(f"Source: {source_url}")
-
 
 if __name__ == "__main__":
     main()
