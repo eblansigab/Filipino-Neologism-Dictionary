@@ -1,86 +1,73 @@
 # Filipino Neologism Dictionary Pipeline
 
-## Overview
+An English-to-Filipino dictionary for scientific and academic terms. Enter an English term you already know, such as `biology`, to find its recorded Filipino equivalent, `aghambuhay`, and see its etymology and source.
 
-This project creates a structured and searchable dataset of Filipino
-neologisms, initially focusing on scientific and academic terminology.
+The current dataset contains 20 manually collected entries. The project uses Python, SQLite, and classical string matching. It does not use AI or machine learning.
 
-The project applies data-engineering and classical computational-linguistics
-concepts without using artificial intelligence or machine learning.
+## Why I built it
 
-## Problem
+Filipino scientific neologisms are recorded across dictionaries, books, and websites. They can be hard to find if you know only the English term. This project brings a small set of those records together and makes them searchable in the direction a learner would use them: English term first, Filipino equivalent second.
 
-Filipino scientific neologisms are often recorded across different
-dictionaries, books, websites, and personal word lists. Their definitions,
-etymologies, spellings, and sources may be inconsistent or difficult to search.
+## What the app does
 
-## Objectives
+- **Exact search:** Finds the Filipino equivalents recorded for an English term.
+- **Live autocomplete:** Suggests English terms as you type. For example, `bi` suggests `biology`.
+- **Typo suggestions:** Uses Levenshtein distance to suggest terms one insertion, deletion, or substitution away when there is no exact match.
+- **Entry details:** Shows the part of speech, domain, etymology, and a clickable source link when available.
+- **Dataset summary:** Charts the number of entries by part of speech.
 
-- Preserve Filipino neologisms in a structured dataset
-- Record definitions, domains, etymologies, and sources
-- Validate and standardize manually encoded entries
-- Store the data in a relational database
-- Support exact and typo-tolerant dictionary searches
-- Analyze linguistic and morphological patterns
+## Data pipeline
 
-## Initial Scope
+Google Sheets → Raw CSV → Python validation → Clean CSV → SQLite → Streamlit
 
-The first version will:
+The validator leaves the raw CSV unchanged and writes separate files for valid and rejected records. The SQLite loader uses `entry_id` as the key, so rerunning it updates existing entries instead of duplicating them. Both the web app and the command-line interface use the same search logic.
 
-- Use manually collected entries
-- Focus mainly on scientific terminology
-- Use Google Sheets as the initial data source
-- Validate data using Python
-- Store validated records in SQLite
-- Use classical string-matching algorithms
-- Avoid AI and machine-learning features
+## Run locally on Windows
 
-## Planned Pipeline
-
-Google Sheets → CSV → Python validation → Clean CSV → SQLite → Search interface
-
-## Current Status
-
-
-The initial 10-entry dataset and Python validator are working. All 10
-entries passed automated validation. SQLite and the search interface
-are planned for later stages.
-
-## Technology
-
-- Google Sheets
-- Python
-- pandas
-- SQLite
-- Streamlit
-- Git and GitHub
-
-
-----------------------------
-//update as of 12/17/2026
-
-## Validate the dataset
-
-
-Place the Google Sheets CSV export at `data/raw/filipino_neologisms.csv`.
-
-From the project root (the folder containing `README.md`), activate your
-virtual environment and run:
+You’ll need Git and Python. The project was tested on Windows with Python 3.14. Open PowerShell and run:
 
 ```powershell
-python -m pip install -r requirements.txt
-python src/validate_data.py
+git clone https://github.com/eblansigab/Filipino-Neologism-Dictionary.git
+cd .\Filipino-Neologism-Dictionary
+
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe .\src\validate_data.py
+.\.venv\Scripts\python.exe .\src\load_sqlite.py
+.\.venv\Scripts\python.exe -m streamlit run .\src\streamlit_app.py
 ```
 
-Expected output for the current 10-entry sample:
+If you already cloned the repository, open PowerShell in the folder containing this README and skip the clone and `cd` commands. Open the local URL printed by Streamlit.
 
-```text
-Total records: 10
-Valid records: 10
-Rejected records: 0
-```
-
-The script leaves the raw CSV unchanged and writes two output files:
+The raw dataset is included at `data/raw/filipino_neologisms.csv`. You don’t need Google Sheets access to run the app. The scripts generate these files locally:
 
 - `data/processed/filipino_neologisms_clean.csv`
 - `data/rejected/filipino_neologisms_rejected.csv`
+- `data/processed/filipino_neologisms.db`
+
+To use the command-line version after loading SQLite, run:
+
+```powershell
+.\.venv\Scripts\python.exe .\src\search_dictionary.py
+```
+
+## Check that it works
+
+The current dataset should produce **20 valid records, 0 rejected records, and 20 SQLite rows**. In the browser, try:
+
+| Input | Expected result |
+| --- | --- |
+| `bi` | Shows `biology` under **Possible searches**. |
+| `biology` | Returns `aghambuhay` (noun), with its domain, etymology, and source link. |
+| `biologgy` | Suggests `biology` under **Did you mean?** |
+| `zzzzzz` | Shows **No entry found**. |
+
+The part-of-speech chart should account for all 20 entries. It summarizes this sample, not Filipino neologisms as a whole.
+
+## Wiktionary import pilot
+
+A separate pilot fetched and parsed five Wiktionary entries, preserved their revision IDs, and compared their headwords, English glosses, and parts of speech with the manual dataset. All five matched. The pilot does not modify the main dataset, and the dictionary runs without Wiktionary API access or the pilot’s JSON files.
+
+## Project scope
+
+This is a curated reference, not a general-purpose translator. It only returns terms recorded in the dataset. Automated validation checks the structure of each record; it does not verify the meaning or etymology.
